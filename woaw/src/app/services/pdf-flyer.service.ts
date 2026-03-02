@@ -52,13 +52,14 @@ export class PdfFlyerService {
   async generarFlyer(params: {
     asesor: any;
     telefono: string;
+    lada?: string;
     linkComision: string;
     plantillaUrl: string;  // assets/flyers/....
     logoUrl: string;       // assets/icon/logo_woaw.png (ej)
     nombreArchivo?: string;
   }): Promise<void> {
 
-    const { asesor, telefono, linkComision, plantillaUrl, logoUrl } = params;
+    const { asesor, telefono, linkComision, plantillaUrl, logoUrl, lada} = params;
 
     // A4 vertical (mm)
     const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -84,7 +85,7 @@ export class PdfFlyerService {
     const logoY = 8;
 
 
-    pdf.addImage(logoData, logoFmt, logoX, logoY, logoW, logoH);
+    // pdf.addImage(logoData, logoFmt, logoX, logoY, logoW, logoH);
 
     // 3) Franja inferior
     const footerY = plantillaH;
@@ -99,27 +100,29 @@ export class PdfFlyerService {
     // 4) Texto del asesor
     const nombre = this.nombreCompleto(asesor);
     const tel = (telefono || '').trim();
+    const ladaTexto =  `(${lada})`.trim() ;
 
-    const leftX = 14;
-    const baseY = footerY + 12;
+    const leftX = 10;
+    const baseY = footerY + 15;
 
     pdf.setTextColor(140, 0, 0);
     pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(10);
-    pdf.text('Asesor aliado:', leftX, baseY);
+    pdf.setFontSize(13);
+    pdf.text('Asesor aliado:', leftX + 18, baseY);
 
     pdf.setTextColor(0, 0, 0);
     pdf.setFontSize(16);
     pdf.text(nombre, leftX, baseY + 8);
 
     pdf.setTextColor(140, 0, 0);
-    pdf.setFontSize(10);
+    pdf.setFontSize(13);
     pdf.setFont('helvetica', 'bold');
-    pdf.text('¡Contáctame!', leftX + 92, baseY);
+    pdf.text('¡Contáctame!', leftX + 101, baseY);
 
     pdf.setTextColor(0, 0, 0);
-    pdf.setFontSize(18);
-    pdf.text(tel || '—', leftX + 92, baseY + 8);
+    pdf.setFontSize(16);
+    pdf.text(ladaTexto || '—', leftX + 91, baseY + 8);
+    pdf.text(tel || '—', leftX + 107, baseY + 8);
 
     // 5) QR (a tu link de comisión)
     const qrValue = linkComision || '';

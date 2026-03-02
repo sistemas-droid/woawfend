@@ -7,6 +7,7 @@ import * as Highcharts from 'highcharts';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import { GeneralService } from "../../../services/general.service";
+import { Capacitor } from '@capacitor/core';
 
 
 
@@ -200,8 +201,9 @@ export class AsesoresPage implements OnInit {
         };
 
         const invite = this.b64urlEncode(payload);
+        const base = this.buildBaseUrl();
         const origin = window.location.origin || 'https://wo-aw.com';
-        this.inviteLink = `${origin}/registro-asesor?invite=${invite}`;
+        this.inviteLink = `${base}/registro-asesor?invite=${invite}`;
         this.generandoLink = false;
         this.inviteExpira = null;
         this.generalService.alert('Listo!', 'Link generado', 'success');
@@ -212,6 +214,14 @@ export class AsesoresPage implements OnInit {
         this.generalService.alert('Ups!!', 'No pude obtener la hora del servidor', 'danger');
       }
     });
+  }
+
+  private buildBaseUrl(): string {
+    const platform = Capacitor.getPlatform();
+    if (platform === 'web') {
+      return window.location.origin;
+    }
+    return 'https://woaw.mx';
   }
 
   async copiarInvite() {

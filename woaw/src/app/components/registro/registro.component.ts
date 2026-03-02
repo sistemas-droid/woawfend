@@ -153,7 +153,7 @@ export class RegistroComponent implements OnInit {
         ],
         email: [
           '',
-          [Validators.required, Validators.email, Validators.maxLength(30)],
+          [Validators.required, Validators.email, Validators.maxLength(100)],
         ],
         telefono: [
           '',

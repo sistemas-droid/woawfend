@@ -3,6 +3,9 @@ import { Router } from '@angular/router';
 import { AsesoresService } from 'src/app/services/asesores.service';
 import { GeneralService } from 'src/app/services/general.service';
 import { PdfFlyerService } from 'src/app/services/pdf-flyer.service';
+import { Capacitor } from '@capacitor/core';
+import { QrService } from 'src/app/services/qr.service';
+
 
 @Component({
   selector: 'app-perfil',
@@ -19,12 +22,16 @@ export class PerfilPage implements OnInit {
   error = false;
   generandoPdf = false;
   asesor: any = null;
+  flyerSeleccionado: string | null = null;
+  qrLink: string = '';
+  codeUnico: string = '';
 
   constructor(
     private generalService: GeneralService,
     private asesoresService: AsesoresService,
     private router: Router,
-    private pdfFlyer: PdfFlyerService
+    private pdfFlyer: PdfFlyerService,
+    private qrService: QrService
 
   ) { }
 
@@ -47,8 +54,11 @@ export class PerfilPage implements OnInit {
   }
 
   private buildBaseUrl(): string {
-    const origin = window?.location?.origin || '';
-    return origin.includes('http') ? origin : 'https://woaw.mx';
+    const platform = Capacitor.getPlatform();
+    if (platform === 'web') {
+      return window.location.origin;
+    }
+    return 'https://woaw.mx';
   }
 
   private buildLinkComision(code: string): string {
@@ -66,13 +76,19 @@ export class PerfilPage implements OnInit {
       next: (res: any) => {
         this.asesor = res?.asesor || res || null;
         const code = this.asesor?.asesorUid;
+        this.codeUnico = this.asesor?.asesorUid || '';
         this.linkComision = code ? this.buildLinkComision(code) : '';
         this.cargando = false;
+
+        this.qrLink = this.linkComision
+          ? this.qrService.generarQR(this.linkComision)
+          : '';
+
       },
       error: () => {
         this.error = true;
         this.cargando = false;
-        this.generalService.alert('No se pudo cargar tu perfil.', 
+        this.generalService.alert('No se pudo cargar tu perfil.',
           'Intenta de nuevo más tarde.',
           'danger');
       }
@@ -95,11 +111,11 @@ export class PerfilPage implements OnInit {
   async copiar(valor: string) {
     try {
       await navigator.clipboard.writeText(valor);
-      this.generalService.alert('Copiado ✅', 
+      this.generalService.alert('Copiado ✅',
         'El enlace de comisión ha sido copiado al portapapeles.',
         'success',);
     } catch (e) {
-      this.generalService.alert('No se pudo copiar', 
+      this.generalService.alert('No se pudo copiar',
         'Intenta de nuevo más tarde.',
         'danger',);
     }
@@ -115,40 +131,39 @@ export class PerfilPage implements OnInit {
     // Si tu ruta es diferente, dime cuál y te lo dejo exacto.
   }
 
+
   async descargarFlyer() {
-    if (!this.asesor?._id || this.generandoPdf) return;
+    if (!this.asesor?._id || this.generandoPdf || !this.flyerSeleccionado) return;
+
     this.generandoPdf = true;
-
-    const flyers = [
-      '/assets/flyers/IMAGEN_1.png',
-      '/assets/flyers/IMAGEN_2.png',
-    ];
-
-    const plantillaUrl = flyers[Math.floor(Math.random() * flyers.length)];
 
     try {
       await this.pdfFlyer.generarFlyer({
         asesor: this.asesor,
         telefono: this.asesor?.telefono || '',
+        lada: this.asesor?.lada || '',
         linkComision: this.linkComision,
-        plantillaUrl,
+        plantillaUrl: this.flyerSeleccionado,
         logoUrl: '/assets/icon/LOGO-CROMADO.png',
         nombreArchivo: this.nombreCompleto(this.asesor),
       });
 
-      this.generalService.alert('PDF listo',
+      this.generalService.alert(
+        'PDF listo',
         'El flyer ha sido generado correctamente.',
-        'success',
+        'success'
       );
     } catch (e) {
       console.error(e);
-      this.generalService.alert('No se pudo generar el PDF',
+      this.generalService.alert(
+        'No se pudo generar el PDF',
         'Intenta de nuevo más tarde.',
-        'danger',
+        'danger'
       );
     } finally {
       this.generandoPdf = false;
     }
   }
+
 
 }
